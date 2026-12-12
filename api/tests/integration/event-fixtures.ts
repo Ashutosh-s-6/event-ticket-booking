@@ -7,17 +7,19 @@ import { createPrismaClient } from "../../src/db/client.js";
 import { requireTestDatabaseUrl } from "../test-database.js";
 
 const origin = "http://127.0.0.1:5173";
+type Actor = "ADMIN" | "USER" | "OTHER";
 
-export function eventFixtures() {
+export function eventFixtures({ secondUser = false } = {}) {
   const database = createPrismaClient(requireTestDatabaseUrl(process.env.TEST_DATABASE_URL));
   const api = request(createApp(() => database));
   const eventIds: string[] = [];
   const userIds: string[] = [];
-  const sessions = new Map<"ADMIN" | "USER", { cookies: string[]; csrf: string }>();
+  const sessions = new Map<Actor, { cookies: string[]; csrf: string }>();
   const password = "event fixture password";
 
-  async function signIn(role: "ADMIN" | "USER") {
+  async function signIn(actor: Actor) {
     const email = `events-${randomUUID()}@example.com`;
+    const role = actor === "ADMIN" ? "ADMIN" : "USER";
     const user = await database.user.create({ data: { email, role, passwordHash: await hash(password, { type: argon2id }) } });
     userIds.push(user.id);
     const response = await api.post("/api/auth/login").set("Origin", origin).send({ email, password });
@@ -27,7 +29,7 @@ export function eventFixtures() {
     const cookies = headers.map((header: string) => header.split(";", 1)[0]);
     const csrf = cookies.find((pair) => pair.startsWith("event_csrf="))?.slice("event_csrf=".length);
     if (!csrf) throw new Error("Expected a CSRF cookie.");
-    sessions.set(role, { cookies, csrf });
+    sessions.set(actor, { cookies, csrf });
     return user.id;
   }
 
@@ -36,6 +38,7 @@ export function eventFixtures() {
     vi.stubEnv("AUTH_SECRET", randomBytes(32).toString("hex"));
     await signIn("ADMIN");
     regularUserId = await signIn("USER");
+    if (secondUser) await signIn("OTHER");
   });
 
   afterAll(async () => {
@@ -51,8 +54,8 @@ export function eventFixtures() {
     }
   });
 
-  function as(role: "ADMIN" | "USER", method: "get" | "post" | "put" | "delete", path: string, csrf = true) {
-    const session = sessions.get(role);
+  function as(actor: Actor, method: "get" | "post" | "put" | "delete", path: string, csrf = true) {
+    const session = sessions.get(actor);
     if (!session) throw new Error("Missing test login.");
     const call = api[method](path).set("Origin", origin).set("Cookie", session.cookies.join("; "));
     return csrf ? call.set("X-CSRF-Token", session.csrf) : call;
