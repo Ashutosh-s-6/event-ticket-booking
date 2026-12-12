@@ -97,7 +97,6 @@ button:disabled { cursor: not-allowed; }
 .card-footer { margin-top: auto; display: flex; justify-content: space-between; align-items: end; gap: 12px; border-top: 1px solid var(--line); padding-top: 11px; }
 .card-price { font-weight: 800; font-size: 19px; letter-spacing: -.025em; }
 .availability { color: var(--success); font-size: 12px; font-weight: 650; margin: 2px 0 0; }
-.availability--closed { color: var(--muted); }
 .card-book { flex-shrink: 0; min-height: 37px; padding: 7px 11px; font-size: 13px; }
 .card-book:disabled { background: #eeedf4; color: #5c586d; opacity: 1; }
 .card-skeleton { min-height: 310px; border-radius: var(--radius); background: #eeedf4; animation: pulse 1.25s ease-in-out infinite alternate; }
@@ -216,7 +215,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .shell { width: calc(100% - 28px); }
   .topbar-inner { grid-template-columns: 1fr auto; gap: 3px 10px; padding-top: 8px; }
   .primary-nav { order: 3; grid-column: 1 / -1; padding: 4px 0 8px; gap: 4px; overflow: auto; }
-  .primary-nav a { padding: 8px 10px; font-size: 13px; }
+  .primary-nav a { display: inline-flex; align-items: center; min-height: 42px; padding: 8px 10px; font-size: 13px; }
   .brand { font-size: 24px; }
   .brand-mark { height: 31px; width: 31px; }
   .explore { padding-block: 17px 44px; }
@@ -234,7 +233,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .auth-layout { grid-template-columns: 1fr; }
   .auth-art { display: none; }
   .auth-content { padding: 20px; }
-  .dialog { inset: auto 0 0; margin: 0; width: 100%; max-height: 92dvh; border-radius: 17px 17px 0 0; padding: 21px 17px max(20px, env(safe-area-inset-bottom)); }
+  .dialog { inset: auto 0 0; margin: 0; width: 100%; max-width: none; max-height: 92dvh; border-radius: 17px 17px 0 0; padding: 21px 17px max(20px, env(safe-area-inset-bottom)); }
   .workspace-page { padding-block: 25px 46px; }
   .page-heading { align-items: flex-start; flex-wrap: wrap; margin-bottom: 17px; }
   .booking-card { grid-template-columns: auto minmax(0, 1fr); padding: 14px; gap: 10px 12px; }
@@ -248,6 +247,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .inventory-heading { align-items: stretch; flex-direction: column; padding: 13px 14px; }
   .inventory-heading input { width: 100%; }
   .inventory-table tbody tr { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, .55fr); }
+  .inventory-table .inventory-actions .button { min-height: 42px; }
   .admin-form-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -54,7 +54,7 @@ export function BookingDialog({ event, now, onClose, onInventoryChanged }: {
         <div className="quantity-row">
           <div><label htmlFor="tickets">Tickets</label><small>{event.availableSeats} available</small></div>
           <div className="stepper">
-            <button type="button" aria-label="Remove one ticket" disabled={busy || count <= 1} onClick={() => setQuantity(String(count - 1))}>−</button>
+            <button type="button" aria-label="Remove one ticket" disabled={busy || !Number.isInteger(count) || count <= 1} onClick={() => setQuantity(String(count - 1))}>−</button>
             <input id="tickets" type="number" min={1} max={Math.max(1, event.availableSeats)} step={1}
               value={quantity} disabled={busy} inputMode="numeric" onChange={(input) => setQuantity(input.target.value)} />
             <button type="button" aria-label="Add one ticket" disabled={busy || !validCount || count >= event.availableSeats} onClick={() => setQuantity(String(count + 1))}>+</button>

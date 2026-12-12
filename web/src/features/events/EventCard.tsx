@@ -17,9 +17,9 @@ export function EventCard({ event, now, book }: { event: EventRecord; now: numbe
         <p className="event-venue">{event.venue}</p>
         <div className="card-footer">
           <div><span className="card-price">{event.ticketPricePaise === 0 ? "Free" : formatPaise(event.ticketPricePaise)}</span>
-            <p className={available ? "availability" : "availability availability--closed"}>
-              {available ? `${event.availableSeats} ${event.availableSeats === 1 ? "seat" : "seats"} available` : "Booking closed"}
-            </p>
+            {available && <p className="availability">
+              {event.availableSeats} {event.availableSeats === 1 ? "seat" : "seats"} available
+            </p>}
           </div>
           <button type="button" className="button button--primary card-book" disabled={!available} onClick={book}>
             {started ? "Event started" : available ? "Book tickets" : "Sold out"}
