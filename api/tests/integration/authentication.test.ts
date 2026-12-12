@@ -96,6 +96,38 @@ it("sets Secure and SameSite cookies on the configured HTTPS origin", async () =
   }
 });
 
+it("restores a production session and protects writes behind a TLS-terminating proxy", async () => {
+  const publicOrigin = "https://weekend.example.com";
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("RENDER", "true");
+  vi.stubEnv("APP_ORIGIN", publicOrigin);
+  const site = request(createApp(() => database));
+  try {
+    const login = await site.post("/api/auth/login")
+      .set("Origin", publicOrigin).set("X-Forwarded-For", "203.0.113.8").set("X-Forwarded-Proto", "https")
+      .send({ email, password });
+    expect(login.status).toBe(200);
+    expect(cookie(login, "event_session")).toMatch(/; HttpOnly; Secure; SameSite=Lax$/);
+    expect(cookie(login, "event_csrf")).toMatch(/; Secure; SameSite=Lax$/);
+    const csrf = cookiePair(login, "event_csrf");
+    const cookies = `${cookiePair(login, "event_session")}; ${csrf}`;
+    const restored = await site.get("/api/auth/me").set("Cookie", cookies);
+    expect(restored.body).toEqual(login.body);
+    expect(restored.headers["cache-control"]).toBe("no-store");
+    const logout = () => site.post("/api/auth/logout").set("Cookie", cookies);
+    const missingToken = await logout().set("Origin", publicOrigin);
+    expect(missingToken.body.code).toBe("INVALID_CSRF_TOKEN");
+    const token = csrf.slice("event_csrf=".length);
+    const foreign = await logout().set("Origin", "https://other.example.com").set("X-CSRF-Token", token);
+    expect(foreign.body.code).toBe("FORBIDDEN_ORIGIN");
+    expect((await logout().set("Origin", publicOrigin).set("X-CSRF-Token", token)).status).toBe(204);
+  } finally {
+    vi.stubEnv("APP_ORIGIN", origin);
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("RENDER", undefined);
+  }
+});
+
 it("returns the same failure for a wrong password and an unknown email", async () => {
   const api = request(app);
   const wrongPassword = await api.post("/api/auth/login").set("Origin", origin)
