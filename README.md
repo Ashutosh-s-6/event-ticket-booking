@@ -15,7 +15,7 @@ npm run build
 npm run test:smoke
 ```
 
-Start `npm run dev:api` and `npm run dev:web` in separate terminals. Open http://127.0.0.1:5173. The frontend dev server proxies `/api` to port 3000. Configure and migrate the development database as described below before using registration or login.
+Start `npm run dev:api` and `npm run dev:web` in separate terminals. Open http://127.0.0.1:5173. The frontend dev server proxies `/api` to port 3000. Configure and migrate the development database as described below, then create an account from the sign-in screen. To populate the marketplace, seed the administrator account, sign in as that administrator, and create events from the Admin tab.
 
 ## Checks
 
@@ -64,7 +64,7 @@ Set `APP_ORIGIN` and `AUTH_SECRET` in the private root `.env`. Use the local web
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Serve the SPA and API under the same HTTPS origin in production, and set `APP_ORIGIN` to that public origin. Registration and login POST requests require the matching `Origin` header. Login sets a one-hour HttpOnly session cookie, and the SPA can restore the signed-in user via `GET /api/auth/me`. Authenticated writes send the readable `event_csrf` cookie value in the `X-CSRF-Token` header.
+Serve the SPA and API under the same HTTPS origin in production, and set `APP_ORIGIN` to that public origin. Route `/api` to Express and fall back to the SPA's `index.html` for browser routes such as `/bookings` and `/admin`. Registration and login POST requests require the matching `Origin` header. Login sets a one-hour HttpOnly session cookie, and the SPA restores the signed-in user via `GET /api/auth/me`. Authenticated writes send the readable `event_csrf` cookie value in the `X-CSRF-Token` header. `POST /api/auth/logout` clears both cookies.
 
 ### Event management API
 
@@ -74,6 +74,7 @@ After migrating the development database, set `ADMIN_EMAIL` and `ADMIN_PASSWORD`
 | --- | --- |
 | `GET /api/events` | Signed-in users can list upcoming events in start-time order. |
 | `GET /api/events/search` | Signed-in users can combine `name`, `venue`, `category`, `startDate`, `endDate`, `minPricePaise`, and `maxPricePaise`. Text matching is case-insensitive. Dates are inclusive IST calendar days and prices are inclusive integer paise. |
+| `GET /api/events/manage` | Administrators can list upcoming and past events for the dashboard. |
 | `POST /api/events` | Administrators create an event with `code`, `name`, `venue`, `category`, `startsAt`, `ticketPricePaise`, and `availableSeats`. |
 | `PUT /api/events/:id` | Administrators provide one or more editable fields. Confirmed bookings prevent rescheduling. |
 | `DELETE /api/events/:id` | Administrators can delete events with no booking history. |
@@ -91,6 +92,17 @@ Use an ISO 8601 timestamp with an offset for `startsAt` and `YYYY-MM-DD` for sea
 
 Booking and cancellation close at the event's start time. The booking total is recorded at the price in effect when the booking was made. `totalPricePaise` is a string containing the exact integer amount, including totals above JavaScript's safe integer range. Booking and cancellation POST requests require the session cookie, the matching origin, and the CSRF header.
 
+## Screenshots
+
+![Weekend marketplace showing upcoming events](docs/screenshots/marketplace-desktop.png)
+
+- [Mobile marketplace](docs/screenshots/marketplace-mobile.png)
+- [Booking confirmation](docs/screenshots/booking-confirmed-desktop.png) and [My bookings](docs/screenshots/bookings-desktop.png)
+- [Admin dashboard](docs/screenshots/admin-desktop.png) and [mobile admin dashboard](docs/screenshots/admin-mobile.png)
+- [Test report](docs/test-report.md)
+
 ## My AI Usage
 
 I used OpenAI Codex to discuss requirements, compare the proposed stack and transaction strategies, and scaffold the project and test configuration. The discussion helped me review the business rules and technical choices before the scaffold was written. Original assessment conversations belong in `prompts/`.
+
+I also used Codex to write and run the frontend tests before implementing the corresponding screens and to review the application in Chromium at desktop and mobile widths. The built-in image generator created the category artwork used by the event cards.
