@@ -45,6 +45,20 @@ function logIn() {
   return request(app).post("/api/auth/login").set("Origin", origin).send({ email, password });
 }
 
+it("requires CSRF to sign out and clears the browser's session and CSRF cookies", async () => {
+  const browser = request.agent(app);
+  const login = await browser.post("/api/auth/login").set("Origin", origin).send({ email, password });
+  expect(login.status).toBe(200);
+  const csrf = cookiePair(login, "event_csrf").slice("event_csrf=".length);
+
+  expect((await browser.post("/api/auth/logout").set("Origin", origin)).status).toBe(403);
+  const logout = await browser.post("/api/auth/logout").set("Origin", origin).set("X-CSRF-Token", csrf);
+  expect(logout.status).toBe(204);
+  expect(cookiePair(logout, "event_session")).toBe("event_session=");
+  expect(cookiePair(logout, "event_csrf")).toBe("event_csrf=");
+  expect((await browser.get("/api/auth/me")).status).toBe(401);
+});
+
 it("signs in with a normalized email and restores the current user from the session cookie", async () => {
   const browser = request.agent(app);
   const login = await browser
