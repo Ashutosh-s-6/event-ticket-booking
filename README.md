@@ -66,6 +66,21 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 Serve the SPA and API under the same HTTPS origin in production, and set `APP_ORIGIN` to that public origin. Registration and login POST requests require the matching `Origin` header. Login sets a one-hour HttpOnly session cookie, and the SPA can restore the signed-in user via `GET /api/auth/me`. Authenticated writes send the readable `event_csrf` cookie value in the `X-CSRF-Token` header.
 
+### Event management API
+
+After migrating the development database, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the private root `.env`. Use an email that has not been registered and a password of at least 15 characters. Run `npm run db:seed -w api` to create the administrator. Rerunning the command for an existing administrator preserves their password.
+
+| Endpoint | Access and behavior |
+| --- | --- |
+| `GET /api/events` | Signed-in users can list upcoming events in start-time order. |
+| `GET /api/events/search` | Signed-in users can combine `name`, `venue`, `category`, `startDate`, `endDate`, `minPricePaise`, and `maxPricePaise`. Text matching is case-insensitive. Dates are inclusive IST calendar days and prices are inclusive integer paise. |
+| `POST /api/events` | Administrators create an event with `code`, `name`, `venue`, `category`, `startsAt`, `ticketPricePaise`, and `availableSeats`. |
+| `PUT /api/events/:id` | Administrators provide one or more editable fields. Confirmed bookings prevent rescheduling. |
+| `DELETE /api/events/:id` | Administrators can delete events with no booking history. |
+| `POST /api/events/:id/add-seats` | Administrators increase inventory by a positive integer in the `seats` field. |
+
+Use an ISO 8601 timestamp with an offset for `startsAt` and `YYYY-MM-DD` for search dates. Event categories are `CONCERT`, `CONFERENCE`, `SPORTS`, `THEATRE`, and `OTHER`. Event codes are trimmed and uppercased before saving. Zero price represents a free event and zero seats represents a sold-out event.
+
 ## My AI Usage
 
 I used OpenAI Codex to discuss requirements, compare the proposed stack and transaction strategies, and scaffold the project and test configuration. The discussion helped me review the business rules and technical choices before the scaffold was written. Original assessment conversations belong in `prompts/`.

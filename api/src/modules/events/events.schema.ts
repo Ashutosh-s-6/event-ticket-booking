@@ -23,5 +23,25 @@ export const addSeatsSchema = z.strictObject({
   seats: z.number().int().min(1).max(maxPostgresInteger),
 });
 
+const priceQuery = z.string().regex(/^\d+$/).transform(Number).pipe(nonnegativeInteger);
+
+export const eventSearchSchema = z.strictObject({
+  name: requiredText.optional(),
+  venue: requiredText.optional(),
+  category: requiredText.toUpperCase().pipe(z.enum(EventCategory)).optional(),
+  startDate: z.iso.date().optional(),
+  endDate: z.iso.date().optional(),
+  minPricePaise: priceQuery.optional(),
+  maxPricePaise: priceQuery.optional(),
+}).refine(({ startDate, endDate }) => !startDate || !endDate || startDate <= endDate, {
+  path: ["endDate"],
+  message: "End date must be on or after the start date.",
+}).refine(({ minPricePaise, maxPricePaise }) =>
+  minPricePaise === undefined || maxPricePaise === undefined || minPricePaise <= maxPricePaise, {
+  path: ["maxPricePaise"],
+  message: "Maximum price must be at least the minimum price.",
+});
+
 export type EventCreationInput = z.infer<typeof eventCreationSchema>;
 export type EventEditInput = z.infer<typeof eventEditSchema>;
+export type EventSearchInput = z.infer<typeof eventSearchSchema>;

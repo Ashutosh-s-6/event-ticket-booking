@@ -1,7 +1,7 @@
 import { lockEvent } from "../../db/event-lock.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import { EventError } from "./event-error.js";
-import { maxPostgresInteger, type EventCreationInput, type EventEditInput } from "./events.schema.js";
+import { maxPostgresInteger, type EventCreationInput, type EventEditInput, type EventSearchInput } from "./events.schema.js";
 
 const transactionOptions = { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted };
 
@@ -74,4 +74,27 @@ export function addEventSeats(database: PrismaClient, id: string, seats: number)
 
     return transaction.event.update({ where: { id }, data: { availableSeats } });
   }, transactionOptions);
+}
+
+function startOfIstDay(date: string) {
+  return new Date(date + "T00:00:00+05:30");
+}
+
+function textMatch(value: string) {
+  return { contains: value.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const };
+}
+
+export function findUpcomingEvents(database: PrismaClient, filters: EventSearchInput = {}) {
+  const startsAt: Prisma.DateTimeFilter = { gt: new Date() };
+  if (filters.startDate) startsAt.gte = startOfIstDay(filters.startDate);
+  if (filters.endDate) startsAt.lt = new Date(startOfIstDay(filters.endDate).getTime() + 86_400_000);
+
+  const where: Prisma.EventWhereInput = { startsAt, category: filters.category };
+  if (filters.name) where.name = textMatch(filters.name);
+  if (filters.venue) where.venue = textMatch(filters.venue);
+  if (filters.minPricePaise !== undefined || filters.maxPricePaise !== undefined) {
+    where.ticketPricePaise = { gte: filters.minPricePaise, lte: filters.maxPricePaise };
+  }
+
+  return database.event.findMany({ where, orderBy: [{ startsAt: "asc" }, { id: "asc" }] });
 }

@@ -5,8 +5,8 @@ import { authenticationMiddleware, requireAdmin } from "../../middleware/authent
 import { findSessionUser } from "../auth/login.service.js";
 import { validationResponse } from "../auth/validation-response.js";
 import { EventError } from "./event-error.js";
-import { addSeatsSchema, eventCreationSchema, eventEditSchema, eventIdSchema } from "./events.schema.js";
-import { addEventSeats, createEvent, deleteEvent, updateEvent } from "./events.service.js";
+import { addSeatsSchema, eventCreationSchema, eventEditSchema, eventIdSchema, eventSearchSchema } from "./events.schema.js";
+import { addEventSeats, createEvent, deleteEvent, findUpcomingEvents, updateEvent } from "./events.service.js";
 
 class InvalidEventRequest extends Error {
   constructor(readonly validation: ZodError) {
@@ -39,6 +39,15 @@ export function eventRoutes(getDatabase: typeof getPrismaClient) {
   const router = Router();
   const parseJson = json();
   router.use(...authenticationMiddleware((id) => findSessionUser(getDatabase(), id)));
+
+  router.get("/", async (_request, response) => {
+    response.json(await findUpcomingEvents(getDatabase()));
+  });
+
+  router.get("/search", async (request, response) => {
+    const filters = parse(eventSearchSchema, request.query);
+    response.json(await findUpcomingEvents(getDatabase(), filters));
+  });
 
   router.post("/", requireAdmin, parseJson, async (request, response) => {
     const input = parse(eventCreationSchema, request.body);
