@@ -1,6 +1,6 @@
 import { verify } from "argon2";
 import type { PrismaClient } from "../../generated/prisma/client.js";
-import type { LoginInput } from "./login.schema.js";
+import type { LoginInput } from "./credentials.schema.js";
 
 // A hash of a fixed, non-secret string so unknown emails still incur a password check.
 const dummyPasswordHash =

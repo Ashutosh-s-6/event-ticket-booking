@@ -1,6 +1,6 @@
 import { argon2id, hash } from "argon2";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
-import type { RegistrationInput } from "./registration.schema.js";
+import type { RegistrationInput } from "./credentials.schema.js";
 
 export class EmailAlreadyRegisteredError extends Error {}
 

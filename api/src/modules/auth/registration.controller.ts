@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
-import { z } from "zod";
-import { registrationSchema, type RegistrationInput } from "./registration.schema.js";
+import { registrationSchema, type RegistrationInput } from "./credentials.schema.js";
 import { EmailAlreadyRegisteredError, type registerUser } from "./registration.service.js";
+import { validationResponse } from "./validation-response.js";
 
 export function registrationController(
   register: (input: RegistrationInput) => ReturnType<typeof registerUser>,
@@ -9,12 +9,7 @@ export function registrationController(
   return async (request, response) => {
     const input = registrationSchema.safeParse(request.body);
     if (!input.success) {
-      const { fieldErrors, formErrors } = z.flattenError(input.error);
-      response.status(400).json({
-        code: "VALIDATION_ERROR",
-        message: "Invalid registration input.",
-        details: formErrors.length ? { ...fieldErrors, body: formErrors } : fieldErrors,
-      });
+      response.status(400).json(validationResponse("Invalid registration input.", input.error));
       return;
     }
 
