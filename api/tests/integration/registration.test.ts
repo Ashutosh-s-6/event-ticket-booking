@@ -1,0 +1,33 @@
+import { randomUUID } from "node:crypto";
+import request from "supertest";
+import { expect, it } from "vitest";
+import { createApp } from "../../src/app.js";
+import { connectTestDatabase } from "../test-database.js";
+
+it("registers a regular user with a normalized email and hashed password", async () => {
+  const email = `registration-${randomUUID()}@example.com`;
+  const password = "word with sp@ce";
+  const response = await request(createApp()).post("/api/auth/register").send({
+    email: `  ${email.toUpperCase()}  `,
+    password,
+  });
+
+  expect(response.status).toBe(201);
+  expect(response.body).toMatchObject({ email, role: "USER" });
+  expect(response.text).not.toContain(password);
+
+  const client = await connectTestDatabase();
+  try {
+    const { rows } = await client.query<{ email: string; role: string; password_hash: string }>(
+      "SELECT email, role, password_hash FROM users WHERE email = $1",
+      [email],
+    );
+
+    expect(rows).toEqual([
+      { email, role: "USER", password_hash: expect.stringMatching(/^\$argon2id\$/) },
+    ]);
+    expect(response.text).not.toContain(rows[0].password_hash);
+  } finally {
+    await client.query("DELETE FROM users WHERE email = $1", [email]).finally(() => client.end());
+  }
+});
