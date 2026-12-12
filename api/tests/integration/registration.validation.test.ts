@@ -10,6 +10,10 @@ const api = request(createApp(() => database));
 const password = "word with sp@ce";
 const testEmails: string[] = [];
 
+function register() {
+  return api.post("/api/auth/register").set("Origin", "http://127.0.0.1:5173");
+}
+
 function testEmail() {
   const email = `registration-${randomUUID()}@example.com`;
   testEmails.push(email);
@@ -30,7 +34,7 @@ it.each([
   ["non-string password", "password", { password: 123 }],
 ] as const)("returns a field error for %s", async (_case, field, invalidInput) => {
   const email = testEmail();
-  const response = await api.post("/api/auth/register").send({ email, password, ...invalidInput });
+  const response = await register().send({ email, password, ...invalidInput });
 
   expect(response.status).toBe(400);
   expect(response.body).toMatchObject({
@@ -45,10 +49,10 @@ it.each([
   ["different case and surrounding spaces", (email: string) => `  ${email.toUpperCase()}  `],
 ] as const)("returns a conflict for a duplicate email with %s", async (_case, duplicateEmail) => {
   const email = testEmail();
-  const first = await api.post("/api/auth/register").send({ email, password });
+  const first = await register().send({ email, password });
   expect(first.status).toBe(201);
 
-  const duplicate = await api.post("/api/auth/register").send({ email: duplicateEmail(email), password });
+  const duplicate = await register().send({ email: duplicateEmail(email), password });
 
   expect(duplicate.status).toBe(409);
   expect(duplicate.body).toMatchObject({ code: "EMAIL_ALREADY_REGISTERED" });
@@ -57,7 +61,7 @@ it.each([
 
 it("rejects a supplied administrator role without creating an account", async () => {
   const email = testEmail();
-  const response = await api.post("/api/auth/register").send({ email, password, role: "ADMIN" });
+  const response = await register().send({ email, password, role: "ADMIN" });
 
   expect(response.status).toBe(400);
   expect(response.body).toMatchObject({ code: "VALIDATION_ERROR" });

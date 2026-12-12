@@ -9,6 +9,7 @@ export default defineConfig({
   test: {
     include: ["tests/integration/**/*.test.ts"],
     globalSetup: ["tests/integration/setup.ts"],
+    env: { APP_ORIGIN: "http://127.0.0.1:5173" },
     fileParallelism: false
   }
 });

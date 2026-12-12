@@ -11,10 +11,9 @@ it("registers a regular user with a normalized email and hashed password", async
   const prisma = createPrismaClient(requireTestDatabaseUrl(process.env.TEST_DATABASE_URL));
   let response;
   try {
-    response = await request(createApp(() => prisma)).post("/api/auth/register").send({
-      email: `  ${email.toUpperCase()}  `,
-      password,
-    });
+    response = await request(createApp(() => prisma)).post("/api/auth/register")
+      .set("Origin", "http://127.0.0.1:5173")
+      .send({ email: `  ${email.toUpperCase()}  `, password });
   } finally {
     await prisma.$disconnect();
   }
