@@ -87,6 +87,18 @@ it("shows a recoverable loading error and an empty state after retrying", async 
   expect(await screen.findByRole("heading", { name: "No upcoming events" })).toBeVisible();
 });
 
+it("makes every category available inside the responsive filter dialog", async () => {
+  const fetch = mockApi((url) => url.pathname === "/api/auth/me" ? json(customer) : json([]));
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: /filters/i }));
+  await user.selectOptions(screen.getByRole("combobox", { name: "Category" }), "THEATRE");
+  await user.click(screen.getByRole("button", { name: "Apply filters" }));
+
+  expect(screen.getByRole("button", { name: "Theatre" })).toHaveAttribute("aria-pressed", "true");
+  expect(fetch.mock.calls.some(([path]) => path === "/api/events/search?category=THEATRE")).toBe(true);
+});
+
 it("signs out through the API and returns to the sign-in screen", async () => {
   const fetch = mockApi((url) => {
     if (url.pathname === "/api/auth/me") return json(customer);
