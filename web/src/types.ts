@@ -19,3 +19,13 @@ export type EventRecord = {
   ticketPricePaise: number;
   availableSeats: number;
 };
+
+export type Booking = {
+  id: string;
+  eventId: string;
+  ticketCount: number;
+  totalPricePaise: string;
+  status: "CONFIRMED" | "CANCELLED";
+  createdAt: string;
+  event: Pick<EventRecord, "id" | "code" | "name" | "venue" | "startsAt">;
+};

@@ -3,6 +3,8 @@ import { useResource } from "../../api/use-resource";
 import { Artwork } from "../../components/Artwork";
 import { LoadError, PageState } from "../../components/States";
 import { categories, type Category, type EventRecord } from "../../types";
+import { useNow } from "../../use-now";
+import { BookingDialog } from "../bookings/BookingDialog";
 import { EventCard } from "./EventCard";
 import { EventFilters, type Filters } from "./Filters";
 
@@ -18,7 +20,12 @@ export function Explore() {
   const [filters, setFilters] = useState<Filters>({});
   const [search, setSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const [bookingEvent, setBookingEvent] = useState<EventRecord>();
   const { state, reload } = useResource<EventRecord[]>(eventPath(filters));
+  const now = useNow();
+  const selectedEvent = bookingEvent && (state.status === "ready"
+    ? state.data.find((event) => event.id === bookingEvent.id) ?? bookingEvent
+    : bookingEvent);
   const categoryOptions = Object.entries(categories) as [Category, string][];
   const filterCount = [filters.venue, filters.startDate, filters.endDate, filters.minPricePaise, filters.maxPricePaise]
     .filter((value) => value !== undefined).length;
@@ -67,7 +74,7 @@ export function Explore() {
         )}
         {state.status === "error" && <LoadError message={state.message} retry={reload} />}
         {state.status === "ready" && (state.data.length > 0
-          ? <div className="event-grid">{state.data.map((event) => <EventCard key={event.id} event={event} />)}</div>
+          ? <div className="event-grid">{state.data.map((event) => <EventCard key={event.id} event={event} now={now} book={() => setBookingEvent(event)} />)}</div>
           : <PageState title={isFiltered ? "No matching events" : "No upcoming events"}
               action={isFiltered && <button className="button button--secondary" onClick={() => { setSearch(""); setFilters({}); }}>Clear search and filters</button>}>
               {isFiltered ? "Try a different search or adjust your filters." : "Check back for new events."}
@@ -75,6 +82,7 @@ export function Explore() {
       </section>
       {showFilters && <EventFilters filters={filters} onClose={() => setShowFilters(false)}
         onApply={(value) => { setFilters(value); setShowFilters(false); }} />}
+      {selectedEvent && <BookingDialog event={selectedEvent} now={now} onClose={() => setBookingEvent(undefined)} onInventoryChanged={reload} />}
     </main>
   );
 }

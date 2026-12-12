@@ -3,6 +3,7 @@ import { Layout } from "./components/Layout";
 import { LoadError, Loading } from "./components/States";
 import { AuthPage } from "./features/auth/AuthPage";
 import { SessionProvider, useSession } from "./features/auth/session";
+import { MyBookings } from "./features/bookings/MyBookings";
 import { Explore } from "./features/events/Explore";
 
 function AppRoutes() {
@@ -24,6 +25,7 @@ function AppRoutes() {
     <Routes>
       <Route element={<Layout user={state.user} />}>
         <Route index element={<Explore />} />
+        <Route path="bookings" element={<MyBookings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
