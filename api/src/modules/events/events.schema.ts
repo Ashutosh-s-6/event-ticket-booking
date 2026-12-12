@@ -1,0 +1,27 @@
+import { z } from "zod";
+import { EventCategory } from "../../generated/prisma/enums.js";
+
+export const maxPostgresInteger = 2_147_483_647;
+const nonnegativeInteger = z.number().int().min(0).max(maxPostgresInteger);
+const requiredText = z.string().trim().min(1);
+
+const eventDetails = z.strictObject({
+  code: requiredText.toUpperCase().max(255),
+  name: requiredText,
+  venue: requiredText,
+  category: z.enum(EventCategory),
+  startsAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+  ticketPricePaise: nonnegativeInteger,
+});
+
+export const eventCreationSchema = eventDetails.extend({ availableSeats: nonnegativeInteger });
+export const eventEditSchema = eventDetails.partial().refine((value) => Object.keys(value).length > 0, {
+  message: "Provide at least one event field to update.",
+});
+export const eventIdSchema = z.object({ id: z.uuid() });
+export const addSeatsSchema = z.strictObject({
+  seats: z.number().int().min(1).max(maxPostgresInteger),
+});
+
+export type EventCreationInput = z.infer<typeof eventCreationSchema>;
+export type EventEditInput = z.infer<typeof eventEditSchema>;

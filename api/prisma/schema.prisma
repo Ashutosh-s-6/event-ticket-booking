@@ -14,12 +14,62 @@ enum UserRole {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  role         UserRole @default(USER)
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         UserRole  @default(USER)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  bookings     Booking[]
 
   @@map("users")
+}
+
+enum EventCategory {
+  CONCERT
+  CONFERENCE
+  SPORTS
+  THEATRE
+  OTHER
+}
+
+model Event {
+  id               String        @id @default(uuid()) @db.Uuid
+  code             String        @unique @db.VarChar(255)
+  name             String
+  venue            String
+  category         EventCategory
+  startsAt         DateTime      @map("starts_at") @db.Timestamptz(3)
+  ticketPricePaise Int           @map("ticket_price_paise")
+  availableSeats   Int           @map("available_seats")
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  bookings         Booking[]
+
+  @@index([startsAt])
+  @@index([category, startsAt])
+  @@index([ticketPricePaise])
+  @@map("events")
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Booking {
+  id              String        @id @default(uuid()) @db.Uuid
+  userId          String        @map("user_id") @db.Uuid
+  eventId         String        @map("event_id") @db.Uuid
+  user            User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event           Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  ticketCount     Int           @map("ticket_count")
+  totalPricePaise BigInt        @map("total_price_paise")
+  status          BookingStatus @default(CONFIRMED)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([eventId, status])
+  @@map("bookings")
 }

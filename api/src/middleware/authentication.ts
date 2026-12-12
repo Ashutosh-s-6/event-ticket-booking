@@ -16,6 +16,14 @@ export const requireSameOrigin: RequestHandler = (request, response, next) => {
   next();
 };
 
+export const requireAdmin: RequestHandler = (_request, response, next) => {
+  if (response.locals.user?.role !== "ADMIN") {
+    response.status(403).json({ code: "ADMIN_REQUIRED", message: "Administrator access is required." });
+    return;
+  }
+  next();
+};
+
 export function authenticationMiddleware(
   findUser: (id: string) => ReturnType<typeof findSessionUser>,
 ) {
