@@ -12,6 +12,59 @@ function cancelPath(id: string) {
   return `/api/bookings/${id}/cancel`;
 }
 
+it("replays a booking with its original price after inventory sells out and the event starts", async () => {
+  const event = await createEvent({ availableSeats: 2, ticketPricePaise: 2500 });
+  const key = randomUUID();
+  const submit = () => as("USER", "post", eventPath(event.id)).set("Idempotency-Key", key).send({ tickets: 2 });
+  const first = await submit();
+  expect(first.status).toBe(201);
+  await database.event.update({ where: { id: event.id }, data: { startsAt: new Date(), ticketPricePaise: 5000 } });
+  const retry = await submit();
+  expect(retry.status).toBe(201);
+  expect(retry.body).toMatchObject({ id: first.body.id, totalPricePaise: "5000", ticketCount: 2 });
+  expect(retry.body).not.toHaveProperty("idempotencyKey");
+  expect(await database.booking.count({ where: { eventId: event.id } })).toBe(1);
+});
+
+it("scopes keys to the user, rejects different quantities, and lets users intentionally book again", async () => {
+  const event = await createEvent({ availableSeats: 5 });
+  const key = randomUUID();
+  const submit = (user: "USER" | "OTHER", attempt: string, tickets = 1) =>
+    as(user, "post", eventPath(event.id)).set("Idempotency-Key", attempt).send({ tickets });
+  const first = await submit("USER", key);
+  expect(first.status).toBe(201);
+  const invalidReplay = await submit("USER", key, 2);
+  expect(invalidReplay.status).toBe(409);
+  expect(invalidReplay.body.code).toBe("IDEMPOTENCY_KEY_REUSED");
+  const intentional = await submit("USER", randomUUID());
+  const otherUser = await submit("OTHER", key);
+  expect([intentional.status, otherUser.status]).toEqual([201, 201]);
+  expect(new Set([first.body.id, intentional.body.id, otherUser.body.id]).size).toBe(3);
+  expect((await database.event.findUniqueOrThrow({ where: { id: event.id } })).availableSeats).toBe(2);
+});
+
+it("replays a cancelled booking without booking the restored seat again", async () => {
+  const event = await createEvent({ availableSeats: 1 });
+  const key = randomUUID();
+  const submit = () => as("USER", "post", eventPath(event.id)).set("Idempotency-Key", key).send({ tickets: 1 });
+  const first = await submit();
+  expect(first.status).toBe(201);
+  expect((await as("USER", "post", cancelPath(first.body.id))).status).toBe(200);
+  const retry = await submit();
+  expect(retry.status).toBe(201);
+  expect(retry.body).toMatchObject({ id: first.body.id, status: "CANCELLED" });
+  expect((await database.event.findUniqueOrThrow({ where: { id: event.id } })).availableSeats).toBe(1);
+});
+
+it("rejects a malformed idempotency key without booking seats", async () => {
+  const event = await createEvent({ availableSeats: 1 });
+  const response = await as("USER", "post", eventPath(event.id))
+    .set("Idempotency-Key", "invalid-key").send({ tickets: 1 });
+  expect(response.status).toBe(400);
+  expect(response.body.code).toBe("VALIDATION_ERROR");
+  expect(await database.booking.count({ where: { eventId: event.id } })).toBe(0);
+});
+
 it("protects bookings and history and requires CSRF on booking and cancellation", async () => {
   const id = randomUUID();
   expect((await api.post(eventPath(id)).send({ tickets: 1 })).status).toBe(401);

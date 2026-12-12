@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Response, Test } from "supertest";
 import { expect, it, vi } from "vitest";
@@ -8,7 +9,7 @@ const { as, createEvent, database, userIds } = eventFixtures({ secondUser: true 
 const bookPath = (id: string) => `/api/events/${id}/book`;
 const cancelPath = (id: string) => `/api/bookings/${id}/cancel`;
 
-async function raceForEventLock(eventId: string, first: Test, second: Test) {
+async function raceForEventLock(eventIds: string | string[], first: Test, second: Test) {
   const holder = await connectTestDatabase();
   let observer: Awaited<ReturnType<typeof connectTestDatabase>> | undefined;
   let settledRequests: Promise<PromiseSettledResult<Response>[]> | undefined;
@@ -17,7 +18,8 @@ async function raceForEventLock(eventId: string, first: Test, second: Test) {
   try {
     observer = await connectTestDatabase();
     await holder.query("BEGIN");
-    await holder.query('SELECT "id" FROM "events" WHERE "id" = $1::uuid FOR UPDATE', [eventId]);
+    await holder.query('SELECT "id" FROM "events" WHERE "id" = ANY($1::uuid[]) ORDER BY "id" FOR UPDATE',
+      [Array.isArray(eventIds) ? eventIds : [eventIds]]);
     const requests = [first, second].map((request) => Promise.resolve(request).then((response) => {
       completedStatus = response.status;
       return response;
@@ -43,6 +45,30 @@ async function raceForEventLock(eventId: string, first: Test, second: Test) {
     await settledRequests;
   }
 }
+
+it("replays parallel submissions for the same key without decrementing the last seat twice", async () => {
+  const event = await createEvent({ availableSeats: 1 });
+  const key = randomUUID();
+  const submit = () => as("USER", "post", bookPath(event.id)).set("Idempotency-Key", key).send({ tickets: 1 });
+  const results = await raceForEventLock(event.id, submit(), submit());
+  expect(results.map(({ status }) => status)).toEqual([201, 201]);
+  expect(results[0].body.id).toBe(results[1].body.id);
+  expect(await database.booking.count({ where: { eventId: event.id } })).toBe(1);
+  expect((await database.event.findUniqueOrThrow({ where: { id: event.id } })).availableSeats).toBe(0);
+});
+
+it("enforces one booking per user and key even when concurrent requests lock different events", async () => {
+  const events = await Promise.all([createEvent({ availableSeats: 1 }), createEvent({ availableSeats: 1 })]);
+  const ids = events.map(({ id }) => id);
+  const key = randomUUID();
+  const submit = (id: string) => as("USER", "post", bookPath(id)).set("Idempotency-Key", key).send({ tickets: 1 });
+  const results = await raceForEventLock(ids, submit(ids[0]), submit(ids[1]));
+  expect(results.map(({ status }) => status).sort()).toEqual([201, 409]);
+  expect(results.find(({ status }) => status === 409)?.body.code).toBe("IDEMPOTENCY_KEY_REUSED");
+  const seats = await database.event.findMany({ where: { id: { in: ids } }, select: { availableSeats: true } });
+  expect(seats.map(({ availableSeats }) => availableSeats).sort()).toEqual([0, 1]);
+  expect(await database.booking.count({ where: { eventId: { in: ids } } })).toBe(1);
+});
 
 it("lets exactly one of two users book the last seat under real PostgreSQL contention", async () => {
   const event = await createEvent({ availableSeats: 1 });
