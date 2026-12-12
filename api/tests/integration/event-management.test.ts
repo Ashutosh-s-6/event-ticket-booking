@@ -4,6 +4,20 @@ import { eventFixtures } from "./event-fixtures.js";
 
 const { api, as, bookFixture, createEvent, database, payload, userIds } = eventFixtures();
 
+it("allows only admins to list upcoming and past inventory", async () => {
+  const past = await createEvent({ startsAt: "2020-01-01T12:00:00.000Z" });
+  const upcoming = await createEvent();
+  expect((await api.get("/api/events/manage")).status).toBe(401);
+  expect((await as("USER", "get", "/api/events/manage")).status).toBe(403);
+
+  const response = await as("ADMIN", "get", "/api/events/manage");
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual(expect.arrayContaining([
+    expect.objectContaining({ id: past.id }),
+    expect.objectContaining({ id: upcoming.id }),
+  ]));
+});
+
 it("requires a session to create events and a CSRF token for authenticated writes", async () => {
   expect((await api.post("/api/events").send(payload())).status).toBe(401);
   const response = await as("ADMIN", "post", "/api/events", false).send(payload());
