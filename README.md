@@ -66,6 +66,8 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 Serve the SPA and API under the same HTTPS origin in production, and set `APP_ORIGIN` to that public origin. Route `/api` to Express and fall back to the SPA's `index.html` for browser routes such as `/bookings` and `/admin`. Registration and login POST requests require the matching `Origin` header. Login sets a one-hour HttpOnly session cookie, and the SPA restores the signed-in user via `GET /api/auth/me`. Authenticated writes send the readable `event_csrf` cookie value in the `X-CSRF-Token` header. `POST /api/auth/logout` clears both cookies.
 
+The API allows 20 login requests per 15 minutes and 12 registration requests per hour per client IP. Each limit is tracked in memory by the API process. A limited request gets a JSON `429` response with a `Retry-After` header. For a reverse proxy, set `TRUSTED_PROXIES` to its known IP addresses or CIDR ranges, separated by commas, and have the proxy replace inbound forwarding headers. Leave it unset for direct connections. API errors use a JSON object with `code` and `message`, with `details` on field validation errors where applicable.
+
 ### Event management API
 
 After migrating the development database, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the private root `.env`. Use an email that has not been registered and a password of at least 15 characters. Run `npm run db:seed -w api` to create the administrator. Rerunning the command for an existing administrator preserves their password.
@@ -92,6 +94,8 @@ Use an ISO 8601 timestamp with an offset for `startsAt` and `YYYY-MM-DD` for sea
 
 Booking and cancellation close at the event's start time. The booking total is recorded at the price in effect when the booking was made. `totalPricePaise` is a string containing the exact integer amount, including totals above JavaScript's safe integer range. Booking and cancellation POST requests require the session cookie, the matching origin, and the CSRF header.
 
+Booking clients can send a UUID in `Idempotency-Key`. For the same user, event and ticket count, retrying with that key returns the original booking ID and price with its current status. Reusing a key with a different event or ticket count returns `409`. Use a new key for another purchase. The marketplace keeps unresolved attempts in the current browser tab so a retry can use the same key after a refresh. If the event is no longer listed, check My Bookings for the result.
+
 ## Screenshots
 
 ![Weekend marketplace showing upcoming events](docs/screenshots/marketplace-desktop.png)
@@ -103,6 +107,10 @@ Booking and cancellation close at the event's start time. The booking total is r
 
 ## My AI Usage
 
-I used OpenAI Codex to discuss requirements, compare the proposed stack and transaction strategies, and scaffold the project and test configuration. The discussion helped me review the business rules and technical choices before the scaffold was written. Original assessment conversations belong in `prompts/`.
+I used OpenAI Codex to break down the assessment, compare stacks and transaction strategies, and set up the two workspaces and the isolated PostgreSQL test database. Codex helped write and run failing tests before implementing registration, authentication, event management, booking, cancellation, and the React screens. It also helped with the final code and security review, reproduced booking races against PostgreSQL, checked the UI in Chromium, and implemented the agreed fixes. The built-in image generator made the category artwork. AI-assisted commits carry a co-author trailer. Original conversation exports belong in `prompts/`.
 
-I also used Codex to write and run the frontend tests before implementing the corresponding screens and to review the application in Chromium at desktop and mobile widths. The built-in image generator created the category artwork used by the event cards.
+I chose Express, Prisma, PostgreSQL, and React with TypeScript, Vite, and Tailwind. I chose Vitest, Supertest, and React Testing Library and a separate local database for integration tests. I opted for short transactions that lock the event row first, HttpOnly sessions with CSRF protection, seeded administrators, Indian rupee prices stored in paise, UTC timestamps displayed in IST, and PostgreSQL-backed idempotency keys for uncertain booking retries. I set the inventory, rescheduling, and deletion rules and chose the marketplace design and category artwork.
+
+### Personal reflection
+
+To be completed by the applicant.
