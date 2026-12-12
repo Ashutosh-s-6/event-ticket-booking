@@ -101,3 +101,7 @@ export function findUpcomingEvents(database: PrismaClient, filters: EventSearchI
 
   return database.event.findMany({ where, orderBy: [{ startsAt: "asc" }, { id: "asc" }] });
 }
+
+export function listEventInventory(database: PrismaClient) {
+  return database.event.findMany({ orderBy: [{ startsAt: "asc" }, { id: "asc" }] });
+}

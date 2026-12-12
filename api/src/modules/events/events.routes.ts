@@ -7,7 +7,7 @@ import { findSessionUser } from "../auth/login.service.js";
 import { eventBookingRoutes } from "../bookings/bookings.routes.js";
 import { EventError } from "./event-error.js";
 import { addSeatsSchema, eventCreationSchema, eventEditSchema, eventIdSchema, eventSearchSchema } from "./events.schema.js";
-import { addEventSeats, createEvent, deleteEvent, findUpcomingEvents, updateEvent } from "./events.service.js";
+import { addEventSeats, createEvent, deleteEvent, findUpcomingEvents, listEventInventory, updateEvent } from "./events.service.js";
 
 class InvalidEventRequest extends Error {
   constructor(readonly validation: ZodError) {
@@ -48,6 +48,10 @@ export function eventRoutes(getDatabase: typeof getPrismaClient) {
   router.get("/search", async (request, response) => {
     const filters = parse(eventSearchSchema, request.query);
     response.json(await findUpcomingEvents(getDatabase(), filters));
+  });
+
+  router.get("/manage", requireAdmin, async (_request, response) => {
+    response.json(await listEventInventory(getDatabase()));
   });
 
   router.post("/", requireAdmin, parseJson, async (request, response) => {
