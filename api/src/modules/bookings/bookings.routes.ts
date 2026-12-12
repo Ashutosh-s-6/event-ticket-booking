@@ -28,16 +28,7 @@ const handleBookingError: ErrorRequestHandler = (error: unknown, _request, respo
     response.status(notFound ? 404 : 409).json({ code: error.code, message: error.message });
     return;
   }
-  if (error instanceof SyntaxError && "type" in error && error.type === "entity.parse.failed") {
-    response.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid JSON body." });
-    return;
-  }
-  if (typeof error === "object" && error && "type" in error && error.type === "entity.too.large") {
-    response.status(413).json({ code: "PAYLOAD_TOO_LARGE", message: "Request body is too large." });
-    return;
-  }
-  console.error("Booking request failed.", error);
-  response.status(500).json({ code: "INTERNAL_ERROR", message: "The booking request could not be completed." });
+  next(error);
 };
 
 export function eventBookingRoutes(getDatabase: typeof getPrismaClient) {

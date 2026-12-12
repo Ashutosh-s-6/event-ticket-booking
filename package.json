@@ -3,6 +3,9 @@
   "private": true,
   "engines": { "node": "^24.0.0" },
   "workspaces": ["api", "web"],
+  "overrides": {
+    "@prisma/config": { "effect": "3.22.1" }
+  },
   "scripts": {
     "dev:api": "npm run dev -w api",
     "dev:web": "npm run dev -w web",
