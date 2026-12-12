@@ -148,10 +148,18 @@ Render supplies `PORT` and `RENDER` automatically. Leave `TRUSTED_PROXIES` unset
 
 ## My AI Usage
 
-I used OpenAI Codex to break down the assessment, compare stacks and transaction strategies, and set up the two workspaces and the isolated PostgreSQL test database. Codex helped write and run failing tests before implementing registration, authentication, event management, booking, cancellation, and the React screens. It also helped review security, reproduce booking races against PostgreSQL, check the UI in Chromium, and prepare and test the same-origin production setup. The built-in image generator made the category artwork. AI-assisted commits carry a co-author trailer. Original conversation exports belong in `prompts/`.
+I used OpenAI Codex to break down the assessment, compare stacks and transaction strategies, and set up the two workspaces and the isolated PostgreSQL test database. Codex helped write and run failing tests before implementing registration, authentication, event management, booking, cancellation, and the React screens. It also helped review security, reproduce booking races against PostgreSQL, check the UI in Chromium, and prepare and test the same-origin production setup.
+
+I used OpenAI ImageGen, the image generation tool available in Codex, to create the category artwork. AI-assisted commits carry a co-author trailer. Original conversation exports belong in `prompts/`.
 
 I chose Express, Prisma, PostgreSQL, and React with TypeScript, Vite, and Tailwind. I chose Vitest, Supertest, and React Testing Library and a separate local database for integration tests. I opted for short transactions that lock the event row first, HttpOnly sessions with CSRF protection, seeded administrators, Indian rupee prices stored in paise, UTC timestamps displayed in IST, and PostgreSQL-backed idempotency keys for uncertain booking retries. I set the inventory, rescheduling, and deletion rules and chose the marketplace design and category artwork.
 
 ### Personal reflection
 
-To be completed by the applicant.
+Working on this assessment helped me understand how AI can be used throughout the development process rather than just for generating code. I found it useful for comparing different approaches, understanding their trade-offs, identifying edge cases and improving the implementation.
+
+One of my biggest learnings was the TDD approach and how writing tests before implementation helps identify problems early. I also gained a better understanding of database transactions, concurrent bookings, idempotency and secure authentication.
+
+AI helped reduce development time, but I also realised the importance of reviewing its suggestions and understanding the reasoning behind technical decisions instead of simply accepting everything it generates.
+
+This assessment helped me improve my approach towards building applications that are not just functional but also secure, maintainable and properly tested.
