@@ -1,9 +1,8 @@
-import { lockEvent } from "../../db/event-lock.js";
+import { eventTransactionOptions, lockEvent } from "../../db/event-lock.js";
+import { maxPostgresInteger } from "../../db/postgres.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import { EventError } from "./event-error.js";
-import { maxPostgresInteger, type EventCreationInput, type EventEditInput, type EventSearchInput } from "./events.schema.js";
-
-const transactionOptions = { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted };
+import type { EventCreationInput, EventEditInput, EventSearchInput } from "./events.schema.js";
 
 function throwEventWriteError(error: unknown): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -41,7 +40,7 @@ export async function updateEvent(database: PrismaClient, id: string, data: Even
       }
 
       return transaction.event.update({ where: { id }, data });
-    }, transactionOptions);
+    }, eventTransactionOptions);
   } catch (error) {
     throwEventWriteError(error);
   }
@@ -55,7 +54,7 @@ export async function deleteEvent(database: PrismaClient, id: string) {
       if (booking) throw new EventError("EVENT_HAS_BOOKINGS", "An event with booking history cannot be deleted.");
 
       await transaction.event.delete({ where: { id } });
-    }, transactionOptions);
+    }, eventTransactionOptions);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
       throw new EventError("EVENT_HAS_BOOKINGS", "An event with booking history cannot be deleted.");
@@ -77,7 +76,7 @@ export function addEventSeats(database: PrismaClient, id: string, seats: number)
     }
 
     return transaction.event.update({ where: { id }, data: { availableSeats } });
-  }, transactionOptions);
+  }, eventTransactionOptions);
 }
 
 function startOfIstDay(date: string) {

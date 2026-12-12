@@ -1,9 +1,7 @@
-import { lockEvent } from "../../db/event-lock.js";
-import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
-import { maxPostgresInteger } from "../events/events.schema.js";
+import { eventTransactionOptions, lockEvent } from "../../db/event-lock.js";
+import { maxPostgresInteger } from "../../db/postgres.js";
+import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import { BookingError } from "./booking-error.js";
-
-const transactionOptions = { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted };
 
 const bookingDetails = {
   id: true,
@@ -46,7 +44,7 @@ export function bookTickets(database: PrismaClient, userId: string, eventId: str
       },
       select: bookingDetails,
     });
-  }, transactionOptions);
+  }, eventTransactionOptions);
 }
 
 export function listUserBookings(database: PrismaClient, userId: string) {
@@ -86,5 +84,5 @@ export function cancelBooking(database: PrismaClient, userId: string, bookingId:
     });
 
     return cancelled;
-  }, transactionOptions);
+  }, eventTransactionOptions);
 }

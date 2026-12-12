@@ -1,4 +1,6 @@
-import type { Prisma } from "../generated/prisma/client.js";
+import { Prisma } from "../generated/prisma/client.js";
+
+export const eventTransactionOptions = { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted };
 
 export async function lockEvent(transaction: Prisma.TransactionClient, id: string) {
   const [event] = await transaction.$queryRaw<

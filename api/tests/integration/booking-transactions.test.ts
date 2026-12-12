@@ -1,6 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import type { Response, Test } from "supertest";
 import { expect, it, vi } from "vitest";
+import { connectTestDatabase } from "../test-database.js";
 import { eventFixtures } from "./event-fixtures.js";
 
 const { as, createEvent, database, userIds } = eventFixtures({ secondUser: true });
@@ -8,33 +9,38 @@ const bookPath = (id: string) => `/api/events/${id}/book`;
 const cancelPath = (id: string) => `/api/bookings/${id}/cancel`;
 
 async function raceForEventLock(eventId: string, first: Test, second: Test) {
-  const requests: Promise<Response>[] = [];
+  const holder = await connectTestDatabase();
+  let observer: Awaited<ReturnType<typeof connectTestDatabase>> | undefined;
+  let settledRequests: Promise<PromiseSettledResult<Response>[]> | undefined;
   let completedStatus: number | undefined;
 
   try {
-    await database.$transaction(async (transaction) => {
-      await transaction.$queryRaw`SELECT "id" FROM "events" WHERE "id" = ${eventId}::uuid FOR UPDATE`;
-      for (const request of [first, second]) {
-        requests.push(Promise.resolve(request).then((response) => {
-          completedStatus = response.status;
-          return response;
-        }));
+    observer = await connectTestDatabase();
+    await holder.query("BEGIN");
+    await holder.query('SELECT "id" FROM "events" WHERE "id" = $1::uuid FOR UPDATE', [eventId]);
+    const requests = [first, second].map((request) => Promise.resolve(request).then((response) => {
+      completedStatus = response.status;
+      return response;
+    }));
+    settledRequests = Promise.allSettled(requests);
+
+    const deadline = Date.now() + 3000;
+    while (Date.now() < deadline && completedStatus === undefined) {
+      const { rows: [activity] } = await observer.query<{ waiting: number }>(`
+        SELECT count(*)::integer AS waiting FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'
+          AND query LIKE '%FOR UPDATE%' AND query LIKE '%"events"%'
+      `);
+      if (activity.waiting === 2) {
+        await holder.query("COMMIT");
+        return await Promise.all(requests);
       }
-      const deadline = Date.now() + 3000;
-      while (Date.now() < deadline && completedStatus === undefined) {
-        const [activity] = await database.$queryRaw<{ waiting: number }[]>`
-          SELECT count(*)::integer AS waiting FROM pg_stat_activity
-          WHERE datname = current_database() AND wait_event_type = 'Lock'
-            AND query LIKE '%FOR UPDATE%' AND query LIKE '%"events"%'
-        `;
-        if (activity.waiting === 2) return;
-        await delay(20);
-      }
-      throw new Error(`Expected both requests to wait for the event lock. Response status: ${completedStatus ?? "pending"}.`);
-    });
-    return await Promise.all(requests);
+      await delay(20);
+    }
+    throw new Error(`Expected both requests to wait for the event lock. Response status: ${completedStatus ?? "pending"}.`);
   } finally {
-    await Promise.allSettled(requests);
+    await Promise.allSettled([holder.end(), observer?.end()]);
+    await settledRequests;
   }
 }
 

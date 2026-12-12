@@ -1,10 +1,10 @@
 import { Router, json, type ErrorRequestHandler } from "express";
 import { z } from "zod";
 import type { getPrismaClient } from "../../db/client.js";
+import { maxPostgresInteger } from "../../db/postgres.js";
 import { authenticationMiddleware } from "../../middleware/authentication.js";
 import { validationResponse } from "../../middleware/validation-response.js";
 import { findSessionUser } from "../auth/login.service.js";
-import { maxPostgresInteger } from "../events/events.schema.js";
 import { BookingError } from "./booking-error.js";
 import { bookTickets, cancelBooking, listUserBookings } from "./bookings.service.js";
 

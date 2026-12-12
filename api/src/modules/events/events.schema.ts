@@ -1,7 +1,7 @@
 import { z } from "zod";
+import { maxPostgresInteger } from "../../db/postgres.js";
 import { EventCategory } from "../../generated/prisma/enums.js";
 
-export const maxPostgresInteger = 2_147_483_647;
 const nonnegativeInteger = z.number().int().min(0).max(maxPostgresInteger);
 const requiredText = z.string().trim().min(1);
 
