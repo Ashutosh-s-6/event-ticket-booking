@@ -1,0 +1,15 @@
+{
+  "name": "event-ticket-booking",
+  "private": true,
+  "engines": { "node": "^24.0.0" },
+  "workspaces": ["api", "web"],
+  "scripts": {
+    "dev:api": "npm run dev -w api",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test:integration && npm run test:smoke",
+    "test:integration": "npm run test:integration -w api",
+    "test:smoke": "npm run test:smoke --workspaces"
+  }
+}
