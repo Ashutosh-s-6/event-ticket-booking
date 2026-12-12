@@ -25,7 +25,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route element={<Layout user={state.user} />}>
-        <Route index element={<Explore />} />
+        <Route index element={<Explore userId={state.user.id} />} />
         <Route path="bookings" element={<MyBookings />} />
         <Route path="admin" element={state.user.role === "ADMIN" ? <AdminDashboard /> : <AdminDenied />} />
         <Route path="*" element={<Navigate to="/" replace />} />

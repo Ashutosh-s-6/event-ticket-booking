@@ -10,10 +10,12 @@ type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
+  idempotencyKey?: string;
 };
 
-export async function api<T>(path: string, { method = "GET", body, signal }: RequestOptions = {}) {
+export async function api<T>(path: string, { method = "GET", body, signal, idempotencyKey }: RequestOptions = {}) {
   const headers = new Headers({ Accept: "application/json" });
+  if (idempotencyKey) headers.set("Idempotency-Key", idempotencyKey);
   if (body !== undefined) headers.set("Content-Type", "application/json");
   if (method !== "GET") {
     const csrf = document.cookie.split("; ").find((cookie) => cookie.startsWith("event_csrf="));

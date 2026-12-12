@@ -2,9 +2,12 @@ import { Artwork } from "../../components/Artwork";
 import { formatEventDate, formatPaise } from "../../format";
 import { categories, type EventRecord } from "../../types";
 
-export function EventCard({ event, now, book }: { event: EventRecord; now: number; book: () => void }) {
+export function EventCard({ event, now, book, hasPendingBooking }: {
+  event: EventRecord; now: number; book: () => void; hasPendingBooking: boolean;
+}) {
   const started = Date.parse(event.startsAt) <= now;
   const available = !started && event.availableSeats > 0;
+  const action = hasPendingBooking ? "Retry booking" : started ? "Event started" : available ? "Book tickets" : "Sold out";
   return (
     <article className="event-card">
       <div className="card-image">
@@ -21,8 +24,9 @@ export function EventCard({ event, now, book }: { event: EventRecord; now: numbe
               {event.availableSeats} {event.availableSeats === 1 ? "seat" : "seats"} available
             </p>}
           </div>
-          <button type="button" className="button button--primary card-book" disabled={!available} onClick={book}>
-            {started ? "Event started" : available ? "Book tickets" : "Sold out"}
+          <button type="button" className="button button--primary card-book" aria-label={`${action} for ${event.name}`}
+            disabled={!available && !hasPendingBooking} onClick={book}>
+            {action}
           </button>
         </div>
       </div>

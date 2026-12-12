@@ -1,6 +1,6 @@
 import { eventTransactionOptions, lockEvent } from "../../db/event-lock.js";
 import { maxPostgresInteger } from "../../db/postgres.js";
-import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
+import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import { BookingError } from "./booking-error.js";
 
 const bookingDetails = {
@@ -21,30 +21,55 @@ function requireUpcomingEvent(startsAt: Date) {
   }
 }
 
-export function bookTickets(database: PrismaClient, userId: string, eventId: string, ticketCount: number) {
-  return database.$transaction(async (transaction) => {
-    const event = await lockEvent(transaction, eventId);
-    if (!event) throw new BookingError("EVENT_NOT_FOUND", "Event not found.");
-    requireUpcomingEvent(event.startsAt);
-    if (ticketCount > event.availableSeats) {
-      throw new BookingError("INSUFFICIENT_SEATS", "There are not enough seats available.");
-    }
-
-    await transaction.event.update({
-      where: { id: eventId },
-      data: { availableSeats: { decrement: ticketCount } },
-    });
-
-    return transaction.booking.create({
-      data: {
-        userId,
-        eventId,
-        ticketCount,
-        totalPricePaise: BigInt(event.ticketPricePaise) * BigInt(ticketCount),
-      },
+export async function bookTickets(
+  database: PrismaClient, userId: string, eventId: string, ticketCount: number, idempotencyKey?: string,
+) {
+  async function findReplay(client: Prisma.TransactionClient) {
+    if (!idempotencyKey) return;
+    const booking = await client.booking.findUnique({
+      where: { userId_idempotencyKey: { userId, idempotencyKey } },
       select: bookingDetails,
     });
-  }, eventTransactionOptions);
+    if (booking && (booking.eventId !== eventId || booking.ticketCount !== ticketCount)) {
+      throw new BookingError("IDEMPOTENCY_KEY_REUSED", "This booking key was already used for a different request.");
+    }
+    return booking;
+  }
+
+  try {
+    return await database.$transaction(async (transaction) => {
+      const event = await lockEvent(transaction, eventId);
+      const replay = await findReplay(transaction);
+      if (replay) return replay;
+      if (!event) throw new BookingError("EVENT_NOT_FOUND", "Event not found.");
+      requireUpcomingEvent(event.startsAt);
+      if (ticketCount > event.availableSeats) {
+        throw new BookingError("INSUFFICIENT_SEATS", "There are not enough seats available.");
+      }
+
+      await transaction.event.update({
+        where: { id: eventId },
+        data: { availableSeats: { decrement: ticketCount } },
+      });
+      return transaction.booking.create({
+        data: {
+          userId,
+          eventId,
+          ticketCount,
+          ...(idempotencyKey && { idempotencyKey }),
+          totalPricePaise: BigInt(event.ticketPricePaise) * BigInt(ticketCount),
+        },
+        select: bookingDetails,
+      });
+    }, eventTransactionOptions);
+  } catch (error) {
+    // Different events can race on a key without sharing an event lock. The losing transaction has rolled back.
+    if (idempotencyKey && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      const replay = await findReplay(database);
+      if (replay) return replay;
+    }
+    throw error;
+  }
 }
 
 export function listUserBookings(database: PrismaClient, userId: string) {

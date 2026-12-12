@@ -40,7 +40,7 @@ it("reuses the booking key after an uncertain response and generates a new one f
   firstVisit.unmount();
 
   render(<App />);
-  await user.click(await screen.findByRole("button", { name: /^Retry booking|^Book tickets/ }));
+  await user.click(await screen.findByRole("button", { name: `Retry booking for ${event.name}` }));
   await user.click(screen.getByRole("button", { name: "Retry booking" }));
   await user.click(await screen.findByRole("button", { name: "Done" }));
 
@@ -81,7 +81,7 @@ it("confirms the requested quantity, sends CSRF, and refreshes availability", as
   });
   const user = userEvent.setup();
   render(<App />);
-  await user.click(await screen.findByRole("button", { name: "Book tickets" }));
+  await user.click(await screen.findByRole("button", { name: `Book tickets for ${event.name}` }));
   const dialog = screen.getByRole("dialog", { name: "Book tickets" });
   await user.click(within(dialog).getByRole("button", { name: "Add one ticket" }));
   expect(within(dialog).getByText("₹2,500")).toBeVisible();
@@ -93,7 +93,7 @@ it("confirms the requested quantity, sends CSRF, and refreshes availability", as
   expect(request?.body).toBe(JSON.stringify({ tickets: 2 }));
   expect(new Headers(request?.headers).get("X-CSRF-Token")).toBe("booking-test");
   await user.click(within(confirmation).getByRole("button", { name: "Done" }));
-  expect(await screen.findByRole("button", { name: "Sold out" })).toBeDisabled();
+  expect(await screen.findByRole("button", { name: `Sold out for ${event.name}` })).toBeDisabled();
 });
 
 it("shows a seat conflict without reporting a successful booking", async () => {
@@ -104,7 +104,7 @@ it("shows a seat conflict without reporting a successful booking", async () => {
   });
   const user = userEvent.setup();
   render(<App />);
-  await user.click(await screen.findByRole("button", { name: "Book tickets" }));
+  await user.click(await screen.findByRole("button", { name: `Book tickets for ${event.name}` }));
   await user.click(screen.getByRole("button", { name: "Confirm booking" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("There are not enough seats available.");
   expect(screen.queryByRole("dialog", { name: "Booking confirmed" })).not.toBeInTheDocument();
@@ -116,8 +116,8 @@ it("disables booking for sold-out and started events", async () => {
     sampleEvent({ id: "past", name: "Evening Show", startsAt: new Date(Date.now() - 1000).toISOString() }),
   ]));
   render(<App />);
-  expect(await screen.findByRole("button", { name: "Sold out" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Event started" })).toBeDisabled();
+  expect(await screen.findByRole("button", { name: `Sold out for ${event.name}` })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Event started for Evening Show" })).toBeDisabled();
 });
 
 it("confirms cancellation and refreshes booking history", async () => {

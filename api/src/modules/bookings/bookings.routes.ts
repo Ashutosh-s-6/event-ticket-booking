@@ -9,6 +9,7 @@ import { BookingError } from "./booking-error.js";
 import { bookTickets, cancelBooking, listUserBookings } from "./bookings.service.js";
 
 const idSchema = z.object({ id: z.uuid() });
+const idempotencyKeySchema = z.uuid().optional();
 const ticketRequest = z.strictObject({
   tickets: z.number().int().min(1).max(maxPostgresInteger),
 });
@@ -36,7 +37,8 @@ export function eventBookingRoutes(getDatabase: typeof getPrismaClient) {
   router.post("/", json(), async (request, response) => {
     const { id } = idSchema.parse(request.params);
     const { tickets } = ticketRequest.parse(request.body);
-    const booking = await bookTickets(getDatabase(), response.locals.user.id, id, tickets);
+    const key = idempotencyKeySchema.parse(request.get("Idempotency-Key"));
+    const booking = await bookTickets(getDatabase(), response.locals.user.id, id, tickets, key);
     response.status(201).json(bookingJson(booking));
   });
   router.use(handleBookingError);

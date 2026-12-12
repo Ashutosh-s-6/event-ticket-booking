@@ -61,6 +61,7 @@ model Booking {
   id              String        @id @default(uuid()) @db.Uuid
   userId          String        @map("user_id") @db.Uuid
   eventId         String        @map("event_id") @db.Uuid
+  idempotencyKey  String        @default(dbgenerated("gen_random_uuid()")) @map("idempotency_key") @db.Uuid
   user            User          @relation(fields: [userId], references: [id], onDelete: Restrict)
   event           Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
   ticketCount     Int           @map("ticket_count")
@@ -69,6 +70,7 @@ model Booking {
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
   @@index([eventId, status])
   @@map("bookings")
