@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
+import { validationResponse } from "../../middleware/validation-response.js";
 import { registrationSchema, type RegistrationInput } from "./credentials.schema.js";
 import { EmailAlreadyRegisteredError, type registerUser } from "./registration.service.js";
-import { validationResponse } from "./validation-response.js";
 
 export function registrationController(
   register: (input: RegistrationInput) => ReturnType<typeof registerUser>,

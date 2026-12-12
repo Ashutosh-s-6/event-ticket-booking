@@ -1,8 +1,8 @@
 import type { RequestHandler } from "express";
+import { validationResponse } from "../../middleware/validation-response.js";
 import { loginSchema, type LoginInput } from "./credentials.schema.js";
 import type { verifyCredentials } from "./login.service.js";
 import { setSessionCookies } from "./session.js";
-import { validationResponse } from "./validation-response.js";
 
 export function loginController(
   verify: (input: LoginInput) => ReturnType<typeof verifyCredentials>,
