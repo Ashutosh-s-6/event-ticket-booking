@@ -2,15 +2,22 @@ import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { expect, it } from "vitest";
 import { createApp } from "../../src/app.js";
-import { connectTestDatabase } from "../test-database.js";
+import { createPrismaClient } from "../../src/db/client.js";
+import { connectTestDatabase, requireTestDatabaseUrl } from "../test-database.js";
 
 it("registers a regular user with a normalized email and hashed password", async () => {
   const email = `registration-${randomUUID()}@example.com`;
   const password = "word with sp@ce";
-  const response = await request(createApp()).post("/api/auth/register").send({
-    email: `  ${email.toUpperCase()}  `,
-    password,
-  });
+  const prisma = createPrismaClient(requireTestDatabaseUrl(process.env.TEST_DATABASE_URL));
+  let response;
+  try {
+    response = await request(createApp(() => prisma)).post("/api/auth/register").send({
+      email: `  ${email.toUpperCase()}  `,
+      password,
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
 
   expect(response.status).toBe(201);
   expect(response.body).toMatchObject({ email, role: "USER" });
