@@ -26,7 +26,7 @@ it("signs in through the API and offers administrator navigation", async () => {
   render(<App />);
   await user.type(await screen.findByLabelText("Email"), "admin@example.com");
   await user.type(screen.getByLabelText("Password", { exact: true }), "my long password");
-  await user.click(screen.getByRole("button", { name: "Sign in", exact: true }));
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
 
   expect(await screen.findByRole("link", { name: "Admin" })).toBeVisible();
   expect(fetch).toHaveBeenCalledWith("/api/auth/login", expect.objectContaining({
@@ -60,8 +60,8 @@ it("combines search, category, and advanced filters with exact INR-to-paise conv
   const user = userEvent.setup();
   render(<App />);
   await user.type(await screen.findByRole("searchbox", { name: "Search events" }), "Indie");
-  await user.click(screen.getByRole("button", { name: "Search", exact: true }));
-  await user.click(screen.getByRole("button", { name: "Concerts", exact: true }));
+  await user.click(screen.getByRole("button", { name: "Search" }));
+  await user.click(screen.getByRole("button", { name: "Concerts" }));
   await user.click(screen.getByRole("button", { name: /filters/i }));
   const dialog = screen.getByRole("dialog", { name: "Filter events" });
   await user.type(screen.getByLabelText("Venue"), "Foundry");

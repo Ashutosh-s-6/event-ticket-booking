@@ -5,10 +5,12 @@ import { loginController } from "./login.controller.js";
 import { findSessionUser, verifyCredentials } from "./login.service.js";
 import { registrationController } from "./registration.controller.js";
 import { registerUser } from "./registration.service.js";
+import { clearSessionCookies } from "./session.js";
 
 export function authRoutes(getDatabase: typeof getPrismaClient) {
   const router = Router();
   const parseJson = json();
+  const authenticate = authenticationMiddleware((id) => findSessionUser(getDatabase(), id));
 
   router.post("/register", requireSameOrigin, parseJson, registrationController(
     (input) => registerUser(getDatabase(), input),
@@ -16,11 +18,15 @@ export function authRoutes(getDatabase: typeof getPrismaClient) {
   router.post("/login", requireSameOrigin, parseJson, loginController(
     (input) => verifyCredentials(getDatabase(), input),
   ));
-  router.get("/me", ...authenticationMiddleware((id) => findSessionUser(getDatabase(), id)),
+  router.get("/me", ...authenticate,
     (_request, response) => {
       response.set("Cache-Control", "no-store").json(response.locals.user);
     },
   );
+  router.post("/logout", ...authenticate, (_request, response) => {
+    clearSessionCookies(response);
+    response.set("Cache-Control", "no-store").status(204).end();
+  });
 
   return router;
 }

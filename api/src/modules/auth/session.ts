@@ -25,6 +25,10 @@ export function validCsrfToken(sessionId: string, cookie: unknown, header: strin
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+function cookieOptions() {
+  return { sameSite: "lax" as const, secure: appOrigin().startsWith("https://"), path: "/" };
+}
+
 export async function setSessionCookies(response: Response, userId: string) {
   const sessionId = randomUUID();
   const token = await new SignJWT({})
@@ -37,14 +41,15 @@ export async function setSessionCookies(response: Response, userId: string) {
     .setExpirationTime(Math.floor(Date.now() / 1000) + sessionSeconds)
     .sign(authSecret());
 
-  const options = {
-    sameSite: "lax" as const,
-    secure: appOrigin().startsWith("https://"),
-    path: "/",
-    maxAge: sessionSeconds * 1000,
-  };
+  const options = { ...cookieOptions(), maxAge: sessionSeconds * 1000 };
   response.cookie(sessionCookie, token, { ...options, httpOnly: true });
   response.cookie(csrfCookie, signedCsrfToken(sessionId, randomUUID()), options);
+}
+
+export function clearSessionCookies(response: Response) {
+  const options = cookieOptions();
+  response.clearCookie(sessionCookie, { ...options, httpOnly: true });
+  response.clearCookie(csrfCookie, options);
 }
 
 export async function readSession(token: unknown) {
