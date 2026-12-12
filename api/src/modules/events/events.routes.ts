@@ -4,6 +4,7 @@ import type { getPrismaClient } from "../../db/client.js";
 import { authenticationMiddleware, requireAdmin } from "../../middleware/authentication.js";
 import { validationResponse } from "../../middleware/validation-response.js";
 import { findSessionUser } from "../auth/login.service.js";
+import { eventBookingRoutes } from "../bookings/bookings.routes.js";
 import { EventError } from "./event-error.js";
 import { addSeatsSchema, eventCreationSchema, eventEditSchema, eventIdSchema, eventSearchSchema } from "./events.schema.js";
 import { addEventSeats, createEvent, deleteEvent, findUpcomingEvents, updateEvent } from "./events.service.js";
@@ -72,6 +73,7 @@ export function eventRoutes(getDatabase: typeof getPrismaClient) {
     response.json(await addEventSeats(getDatabase(), id, seats));
   });
 
+  router.use("/:id/book", eventBookingRoutes(getDatabase));
   router.use(handleEventError);
   return router;
 }

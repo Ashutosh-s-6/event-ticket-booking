@@ -68,7 +68,11 @@ export function addEventSeats(database: PrismaClient, id: string, seats: number)
   return database.$transaction(async (transaction) => {
     const event = await requireLockedEvent(transaction, id);
     const availableSeats = event.availableSeats + seats;
-    if (availableSeats > maxPostgresInteger) {
+    const { _sum } = await transaction.booking.aggregate({
+      where: { eventId: id, status: "CONFIRMED" },
+      _sum: { ticketCount: true },
+    });
+    if (availableSeats + (_sum.ticketCount ?? 0) > maxPostgresInteger) {
       throw new EventError("SEAT_LIMIT_EXCEEDED", "Adding these seats would exceed the inventory limit.");
     }
 

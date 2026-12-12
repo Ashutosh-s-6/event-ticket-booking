@@ -81,6 +81,16 @@ After migrating the development database, set `ADMIN_EMAIL` and `ADMIN_PASSWORD`
 
 Use an ISO 8601 timestamp with an offset for `startsAt` and `YYYY-MM-DD` for search dates. Event categories are `CONCERT`, `CONFERENCE`, `SPORTS`, `THEATRE`, and `OTHER`. Event codes are trimmed and uppercased before saving. Zero price represents a free event and zero seats represents a sold-out event.
 
+### Booking API
+
+| Endpoint | Behavior |
+| --- | --- |
+| `POST /api/events/:id/book` | A signed-in user submits a positive whole number in `tickets`. A successful booking returns `201` and reduces availability by that amount. |
+| `GET /api/bookings/me` | Lists the signed-in user's confirmed and cancelled bookings, newest first. |
+| `POST /api/bookings/:id/cancel` | The owner can cancel a confirmed booking before the event starts. Cancellation restores the original ticket count once. |
+
+Booking and cancellation close at the event's start time. The booking total is recorded at the price in effect when the booking was made. `totalPricePaise` is a string containing the exact integer amount, including totals above JavaScript's safe integer range. Booking and cancellation POST requests require the session cookie, the matching origin, and the CSRF header.
+
 ## My AI Usage
 
 I used OpenAI Codex to discuss requirements, compare the proposed stack and transaction strategies, and scaffold the project and test configuration. The discussion helped me review the business rules and technical choices before the scaffold was written. Original assessment conversations belong in `prompts/`.
