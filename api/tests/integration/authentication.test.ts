@@ -29,8 +29,10 @@ afterAll(async () => {
 });
 
 function cookie(response: Response, name: string) {
-  const headers = response.headers["set-cookie"] as string[] | undefined;
-  const header = headers?.find((line) => line.startsWith(`${name}=`));
+  const headers: unknown = response.headers["set-cookie"];
+  const header = Array.isArray(headers) && headers.find(
+    (line): line is string => typeof line === "string" && line.startsWith(`${name}=`),
+  );
   if (!header) throw new Error(`Missing ${name} cookie.`);
   return header;
 }
